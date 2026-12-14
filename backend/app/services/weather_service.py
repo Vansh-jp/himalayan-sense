@@ -34,7 +34,7 @@ def fetch_open_meteo_forecast(
     params = {
         "latitude": latitude,
         "longitude": longitude,
-        "hourly": "precipitation,temperature_2m,relative_humidity_2m,wind_speed_10m",
+        "hourly": "precipitation,temperature_2m,relative_humidity_2m,wind_speed_10m,soil_moisture_0_to_7cm",
         "forecast_days": forecast_days,
         "timezone": "Asia/Kolkata",
     }
@@ -71,6 +71,7 @@ def ingest_weather_for_zone(db: Session, zone: Zone) -> int:
     temps = hourly.get("temperature_2m", [])
     hums = hourly.get("relative_humidity_2m", [])
     winds = hourly.get("wind_speed_10m", [])
+    moistures = hourly.get("soil_moisture_0_to_7cm", [])
 
     # Calculate forecast sum for next 24h
     next_24h_sum = sum(precips[:24]) if len(precips) >= 24 else sum(precips)
@@ -83,13 +84,20 @@ def ingest_weather_for_zone(db: Session, zone: Zone) -> int:
             # Parse ISO timestamp from Open-Meteo (e.g. 2026-10-11T12:00)
             t_str = times[i]
             dt = datetime.fromisoformat(t_str).replace(tzinfo=timezone.utc)
+            precip_val = float(precips[i] if precips[i] is not None else 0.0)
+            if i < len(moistures) and moistures[i] is not None:
+                sm_val = float(moistures[i])
+            else:
+                sm_val = round(min(0.55, 0.22 + precip_val * 0.008), 4)
+
             reading = WeatherReadingCreate(
                 zone_id=zone.id,
                 timestamp=dt,
-                precipitation_mm=float(precips[i] if precips[i] is not None else 0.0),
+                precipitation_mm=precip_val,
                 temperature_c=float(temps[i]) if i < len(temps) and temps[i] is not None else None,
                 humidity=float(hums[i]) if i < len(hums) and hums[i] is not None else None,
                 wind_speed=float(winds[i]) if i < len(winds) and winds[i] is not None else None,
+                soil_moisture=sm_val,
                 forecast_precipitation_24h_mm=round(float(next_24h_sum), 2),
                 source="open-meteo",
             )
@@ -144,6 +152,7 @@ def get_current_weather(db: Session, zone_id: UUID) -> Optional[WeatherCurrentOu
             current_precipitation_mm=latest.precipitation_mm,
             current_humidity=latest.humidity,
             current_wind_speed=latest.wind_speed,
+            current_soil_moisture=latest.soil_moisture if latest.soil_moisture is not None else 0.25,
             rainfall_last_24h_mm=round(precip_24h, 2),
             forecast_next_24h_mm=latest.forecast_precipitation_24h_mm or 0.0,
             timestamp=latest.timestamp,
@@ -160,6 +169,7 @@ def get_current_weather(db: Session, zone_id: UUID) -> Optional[WeatherCurrentOu
         current_precipitation_mm=0.0,
         current_humidity=65.0,
         current_wind_speed=5.0,
+        current_soil_moisture=0.25,
         rainfall_last_24h_mm=0.0,
         forecast_next_24h_mm=5.0,
         timestamp=datetime.now(timezone.utc),

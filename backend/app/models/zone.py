@@ -18,6 +18,13 @@ class Zone(Base, TimestampMixin):
     boundary_geojson = Column(JSON, nullable=False)
     terrain_susceptibility_score = Column(Float, default=0.5, nullable=False)  # 0.0 to 1.0
     historical_incident_count = Column(Integer, default=0, nullable=False)
+    # Static geophysical attributes for Stage-1 AHP susceptibility
+    slope_deg = Column(Float, default=22.0, nullable=False)
+    elevation_m = Column(Float, default=750.0, nullable=False)
+    soil_type = Column(String(60), default="loamy", nullable=False)
+    land_cover = Column(String(60), default="mixed_forest", nullable=False)
+    distance_to_river_m = Column(Float, default=600.0, nullable=False)
+    road_density = Column(Float, default=2.5, nullable=False)
 
     # Relationships
     weather_readings = relationship("WeatherReading", back_populates="zone", cascade="all, delete-orphan")

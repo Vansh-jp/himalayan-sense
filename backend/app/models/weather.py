@@ -19,6 +19,7 @@ class WeatherReading(Base):
     temperature_c = Column(Float, nullable=True)
     humidity = Column(Float, nullable=True)
     wind_speed = Column(Float, nullable=True)
+    soil_moisture = Column(Float, nullable=True, default=0.25)
     forecast_precipitation_24h_mm = Column(Float, nullable=True, default=0.0)
     source = Column(String(50), default="open-meteo", nullable=False)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)

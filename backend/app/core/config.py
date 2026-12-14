@@ -37,9 +37,13 @@ class Settings(BaseSettings):
         "http://localhost:3000",
     ]
 
-    # Background tasks
+    # Background tasks & Celery/Redis
     ENABLE_SCHEDULER: bool = False
     WEATHER_SYNC_INTERVAL_MINUTES: int = 30
+    CELERY_ENABLED: bool = False
+    REDIS_URL: str = "redis://localhost:6379/0"
+    CELERY_BROKER_URL: str = "redis://localhost:6379/0"
+    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/1"
 
     model_config = SettingsConfigDict(
         env_file=(".env", "backend/.env"),

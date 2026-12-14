@@ -73,10 +73,10 @@ def update_status_by_admin(
         zone = get_zone(db, updated.zone_id)
         if zone:
             create_incident_alert_if_needed(db, zone, updated)
-            # Re-evaluate zone risk in background
+            # Re-evaluate zone risk and broadcast WebSocket update
             try:
                 from app.services.risk_service import calculate_zone_risk
-                calculate_zone_risk(db, zone)
+                calculate_zone_risk(db, zone, broadcast=True)
             except Exception:
                 pass
 

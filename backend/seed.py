@@ -29,6 +29,12 @@ DEMO_ZONES_DATA = [
         "longitude": 78.1300,
         "terrain_susceptibility_score": 0.85,
         "historical_incident_count": 9,
+        "slope_deg": 41.5,
+        "elevation_m": 1240.0,
+        "soil_type": "loose_colluvial",
+        "land_cover": "sparse_scrub",
+        "distance_to_river_m": 280.0,
+        "road_density": 4.2,
         "boundary_geojson": {
             "type": "Feature",
             "geometry": {
@@ -53,6 +59,12 @@ DEMO_ZONES_DATA = [
         "longitude": 78.0780,
         "terrain_susceptibility_score": 0.78,
         "historical_incident_count": 7,
+        "slope_deg": 37.0,
+        "elevation_m": 1480.0,
+        "soil_type": "fractured_slate",
+        "land_cover": "road_cut_urban",
+        "distance_to_river_m": 450.0,
+        "road_density": 5.1,
         "boundary_geojson": {
             "type": "Feature",
             "geometry": {
@@ -77,6 +89,12 @@ DEMO_ZONES_DATA = [
         "longitude": 78.1250,
         "terrain_susceptibility_score": 0.82,
         "historical_incident_count": 8,
+        "slope_deg": 33.5,
+        "elevation_m": 880.0,
+        "soil_type": "clay_shale",
+        "land_cover": "agriculture_terrace",
+        "distance_to_river_m": 140.0,
+        "road_density": 2.9,
         "boundary_geojson": {
             "type": "Feature",
             "geometry": {
@@ -101,6 +119,12 @@ DEMO_ZONES_DATA = [
         "longitude": 78.0620,
         "terrain_susceptibility_score": 0.65,
         "historical_incident_count": 6,
+        "slope_deg": 18.0,
+        "elevation_m": 640.0,
+        "soil_type": "alluvial",
+        "land_cover": "urban_paved",
+        "distance_to_river_m": 180.0,
+        "road_density": 5.4,
         "boundary_geojson": {
             "type": "Feature",
             "geometry": {
@@ -125,6 +149,12 @@ DEMO_ZONES_DATA = [
         "longitude": 78.0435,
         "terrain_susceptibility_score": 0.30,
         "historical_incident_count": 4,
+        "slope_deg": 7.5,
+        "elevation_m": 645.0,
+        "soil_type": "alluvial",
+        "land_cover": "urban_paved",
+        "distance_to_river_m": 950.0,
+        "road_density": 5.8,
         "boundary_geojson": {
             "type": "Feature",
             "geometry": {
@@ -149,6 +179,12 @@ DEMO_ZONES_DATA = [
         "longitude": 78.0220,
         "terrain_susceptibility_score": 0.55,
         "historical_incident_count": 5,
+        "slope_deg": 14.0,
+        "elevation_m": 625.0,
+        "soil_type": "sandy_gravel",
+        "land_cover": "urban_paved",
+        "distance_to_river_m": 210.0,
+        "road_density": 4.9,
         "boundary_geojson": {
             "type": "Feature",
             "geometry": {
@@ -173,6 +209,12 @@ DEMO_ZONES_DATA = [
         "longitude": 77.9650,
         "terrain_susceptibility_score": 0.38,
         "historical_incident_count": 3,
+        "slope_deg": 19.5,
+        "elevation_m": 690.0,
+        "soil_type": "loamy",
+        "land_cover": "mixed_forest",
+        "distance_to_river_m": 720.0,
+        "road_density": 3.4,
         "boundary_geojson": {
             "type": "Feature",
             "geometry": {
@@ -197,6 +239,12 @@ DEMO_ZONES_DATA = [
         "longitude": 78.0060,
         "terrain_susceptibility_score": 0.20,
         "historical_incident_count": 1,
+        "slope_deg": 6.0,
+        "elevation_m": 585.0,
+        "soil_type": "hard_rock",
+        "land_cover": "dense_forest",
+        "distance_to_river_m": 1350.0,
+        "road_density": 2.1,
         "boundary_geojson": {
             "type": "Feature",
             "geometry": {
@@ -298,6 +346,7 @@ def seed_database():
                         temperature_c=round(24.0 - (h % 4), 1),
                         humidity=round(75.0 + (h % 3) * 5, 1),
                         wind_speed=round(8.0 + (h % 4), 1),
+                        soil_moisture=round(0.42 if is_wet_zone else 0.21, 3),
                         forecast_precipitation_24h_mm=round(75.0 if is_wet_zone else 12.0, 1),
                         source="open-meteo",
                     )

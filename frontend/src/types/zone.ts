@@ -20,8 +20,18 @@ export interface Zone {
   };
   terrain_susceptibility_score: number;
   historical_incident_count: number;
+  slope_deg?: number;
+  elevation_m?: number;
+  soil_type?: string;
+  land_cover?: string;
+  distance_to_river_m?: number;
+  road_density?: number;
   current_risk?: {
     risk_score: number;
+    ahp_score?: number;
+    ml_probability?: number;
+    rf_probability?: number | null;
+    xgb_probability?: number | null;
     risk_level: RiskLevel;
     risk_type: string;
     model_version: string;

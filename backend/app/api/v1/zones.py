@@ -81,6 +81,12 @@ def get_zone_current_risk(zone_id: UUID, db: Session = Depends(get_db)):
     latest_weather = get_latest_reading_for_zone(db, zone.id)
     forecast_24h = latest_weather.forecast_precipitation_24h_mm if latest_weather and latest_weather.forecast_precipitation_24h_mm else 0.0
 
+    soil_moisture = (
+        float(latest_weather.soil_moisture)
+        if latest_weather and latest_weather.soil_moisture is not None
+        else 0.25
+    )
+
     active_incidents = get_incidents(db, zone_id=zone.id, limit=200)
     active_count = len([i for i in active_incidents if i.status in ["submitted", "verified", "in_progress"]])
 
@@ -93,9 +99,18 @@ def get_zone_current_risk(zone_id: UUID, db: Session = Depends(get_db)):
         current_risk_level=risk.risk_level,
         risk_color=COLOR_MAP.get(risk.risk_level, "#22c55e"),
         risk_score=risk.risk_score,
+        ahp_score=risk.ahp_score,
+        ml_probability=risk.ml_probability,
+        rf_probability=risk.rf_probability,
+        xgb_probability=risk.xgb_probability,
         primary_risk_type=risk.risk_type,
         recent_rainfall_24h_mm=round(rainfall_24h, 2),
         forecast_rainfall_24h_mm=round(forecast_24h, 2),
+        soil_moisture=round(soil_moisture, 4),
+        slope_deg=getattr(zone, "slope_deg", 22.0),
+        elevation_m=getattr(zone, "elevation_m", 750.0),
+        soil_type=getattr(zone, "soil_type", "loamy"),
+        land_cover=getattr(zone, "land_cover", "mixed_forest"),
         active_incident_count=active_count,
         last_updated=risk.assessed_at,
         boundary_geojson=zone.boundary_geojson,

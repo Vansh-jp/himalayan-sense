@@ -5,6 +5,7 @@ from app.models.weather import WeatherReading
 from app.models.risk import RiskAssessment
 from app.models.incident import Incident
 from app.models.alert import Alert
+from app.models.ml_run import MLModelRun
 
 __all__ = [
     "Base",
@@ -14,4 +15,5 @@ __all__ = [
     "RiskAssessment",
     "Incident",
     "Alert",
+    "MLModelRun",
 ]

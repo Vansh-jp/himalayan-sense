@@ -1,68 +1,42 @@
+"""Risk Assessment REST & Real-Time WebSocket API."""
+
 from datetime import datetime, timezone
 from typing import List, Optional
 from uuid import UUID
-from fastapi import APIRouter, Depends, Query
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Query,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.crud.crud_incident import get_incidents
-from app.crud.crud_risk import get_latest_risk_for_zone, get_risk_history
-from app.crud.crud_weather import get_latest_reading_for_zone, get_recent_readings_for_zone
-from app.crud.crud_zone import get_zones
+from app.crud.crud_risk import get_risk_history
 from app.schemas.risk import (
+    BatchRiskJobResponse,
+    BatchRiskJobStatus,
     RiskAssessmentOut,
-    RiskMapFeature,
     RiskMapResponse,
     RiskRecalculateResponse,
 )
 from app.services.risk_service import (
-    COLOR_MAP,
-    calculate_zone_risk,
+    build_risk_map_features,
     recalculate_all_zones_risk,
 )
+from app.services.ws_manager import ws_manager
+from app.workers.tasks import dispatch_batch_risk_job, get_task_status
 
 router = APIRouter(prefix="/risk", tags=["Risk Assessment"])
 
 
 @router.get("/map", response_model=RiskMapResponse)
 def get_risk_map_data(db: Session = Depends(get_db)):
-    """Interactive Leaflet map feed showing all pilot zones, risk levels, colors, rainfall, and active incidents."""
-    zones = get_zones(db, limit=100)
-    features: List[RiskMapFeature] = []
-
-    for zone in zones:
-        risk = get_latest_risk_for_zone(db, zone.id)
-        if not risk:
-            risk = calculate_zone_risk(db, zone)
-
-        recent_readings = get_recent_readings_for_zone(db, zone.id, hours=24)
-        rain_24h = sum(r.precipitation_mm for r in recent_readings) if recent_readings else 0.0
-        latest_weather = get_latest_reading_for_zone(db, zone.id)
-        forecast_24h = latest_weather.forecast_precipitation_24h_mm if latest_weather and latest_weather.forecast_precipitation_24h_mm else 0.0
-
-        active_incidents = get_incidents(db, zone_id=zone.id, limit=200)
-        active_count = len([i for i in active_incidents if i.status in ["submitted", "verified", "in_progress"]])
-
-        explanation_dict = risk.explanation if isinstance(risk.explanation, dict) else {}
-        reasons = explanation_dict.get("override_reasons", [])
-        summary_note = "; ".join(reasons) if reasons else f"Score {risk.risk_score:.1f}/100"
-
-        feature = RiskMapFeature(
-            zone_id=zone.id,
-            name=zone.name,
-            district=zone.district,
-            risk_level=risk.risk_level,
-            risk_color=COLOR_MAP.get(risk.risk_level, "#22c55e"),
-            risk_score=risk.risk_score,
-            primary_risk_type=risk.risk_type,
-            rainfall_last_24h_mm=round(rain_24h, 2),
-            forecast_rainfall_24h_mm=round(forecast_24h, 2),
-            active_incidents=active_count,
-            last_updated=risk.assessed_at,
-            explanation_summary=summary_note,
-            boundary_geojson=zone.boundary_geojson,
-        )
-        features.append(feature)
-
+    """Geospatial risk feed combining Stage-1 AHP (0.40) + Stage-2 ML Ensemble (0.60)."""
+    features = build_risk_map_features(db)
     return RiskMapResponse(
         count=len(features),
         timestamp=datetime.now(timezone.utc),
@@ -83,7 +57,7 @@ def get_historical_risk_assessments(
 
 @router.post("/recalculate", response_model=RiskRecalculateResponse)
 def recalculate_risk_assessments(db: Session = Depends(get_db)):
-    """Triggers risk re-evaluation for all zones across meteorological and incident inputs."""
+    """Synchronously evaluate hybrid AHP + ML risk for all zones and broadcast WebSocket update."""
     result = recalculate_all_zones_risk(db)
     return RiskRecalculateResponse(
         status=result["status"],
@@ -92,3 +66,56 @@ def recalculate_risk_assessments(db: Session = Depends(get_db)):
         alerts_generated=result["alerts_generated"],
         timestamp=result["timestamp"],
     )
+
+
+@router.post("/batch-evaluate", response_model=BatchRiskJobResponse, status_code=status.HTTP_202_ACCEPTED)
+def trigger_async_batch_evaluation(background_tasks: BackgroundTasks):
+    """Queue heavy ML batch prediction across all zones via Celery/Redis or background worker."""
+    job = dispatch_batch_risk_job(background_tasks)
+    return BatchRiskJobResponse(**job)
+
+
+@router.get("/tasks/{task_id}", response_model=BatchRiskJobStatus)
+def read_batch_task_status(task_id: str):
+    """Check status and result of an asynchronous batch risk evaluation task."""
+    info = get_task_status(task_id)
+    if not info:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+    return BatchRiskJobStatus(**info)
+
+
+@router.websocket("/ws")
+async def risk_map_websocket(websocket: WebSocket, db: Session = Depends(get_db)):
+    """Stream live risk map snapshots and updates over WebSocket."""
+    await ws_manager.connect(websocket)
+    try:
+        features = build_risk_map_features(db)
+
+        await websocket.send_json(
+            {
+                "event": "risk_map_snapshot",
+                "count": len(features),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "features": [f.model_dump(mode="json") for f in features],
+            }
+        )
+
+        while True:
+            msg = await websocket.receive_text()
+            if msg.strip().lower() == "ping":
+                await websocket.send_json({"event": "pong", "timestamp": datetime.now(timezone.utc).isoformat()})
+            elif msg.strip().lower() == "refresh":
+                db.expire_all()
+                features = build_risk_map_features(db)
+                await websocket.send_json(
+                    {
+                        "event": "risk_map_snapshot",
+                        "count": len(features),
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                        "features": [f.model_dump(mode="json") for f in features],
+                    }
+                )
+    except WebSocketDisconnect:
+        ws_manager.disconnect(websocket)
+    except Exception:
+        ws_manager.disconnect(websocket)

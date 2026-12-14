@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class WeatherReadingBase(BaseModel):
@@ -11,6 +11,7 @@ class WeatherReadingBase(BaseModel):
     temperature_c: Optional[float] = None
     humidity: Optional[float] = None
     wind_speed: Optional[float] = None
+    soil_moisture: Optional[float] = Field(0.25, ge=0.0, le=1.0)
     forecast_precipitation_24h_mm: Optional[float] = Field(0.0, ge=0.0)
     source: str = "open-meteo"
 
@@ -23,8 +24,7 @@ class WeatherReadingOut(WeatherReadingBase):
     id: UUID
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class WeatherCurrentOut(BaseModel):
@@ -36,6 +36,7 @@ class WeatherCurrentOut(BaseModel):
     current_precipitation_mm: float
     current_humidity: Optional[float]
     current_wind_speed: Optional[float]
+    current_soil_moisture: Optional[float] = 0.25
     rainfall_last_24h_mm: float
     forecast_next_24h_mm: float
     timestamp: datetime

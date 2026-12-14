@@ -1,55 +1,79 @@
 {
+  "model_version": "ensemble_rf_xgb_20261214211502",
+  "trained_at": "2026-12-14T21:15:02.933413+00:00",
+  "ensemble_weights": {
+    "rf": 0.5076,
+    "xgb": 0.4924
+  },
   "best_model": {
-    "model": "XGBoost",
-    "accuracy": 0.9469,
-    "precision": 0.8095,
-    "recall": 0.7907,
-    "f1": 0.8,
-    "roc_auc": 0.9793,
+    "model": "RF+XGBoost Ensemble",
+    "accuracy": 0.8404,
+    "precision": 0.8261,
+    "recall": 0.9344,
+    "f1": 0.8769,
+    "roc_auc": 0.9412,
     "confusion_matrix": [
       [
-        269,
-        8
+        109,
+        48
       ],
       [
-        9,
-        34
+        16,
+        228
+      ]
+    ]
+  },
+  "ensemble_metrics": {
+    "model": "RF+XGBoost Ensemble",
+    "accuracy": 0.8404,
+    "precision": 0.8261,
+    "recall": 0.9344,
+    "f1": 0.8769,
+    "roc_auc": 0.9412,
+    "confusion_matrix": [
+      [
+        109,
+        48
+      ],
+      [
+        16,
+        228
       ]
     ]
   },
   "rf_metrics": {
     "model": "RandomForest",
-    "accuracy": 0.9406,
-    "precision": 0.8158,
-    "recall": 0.7209,
-    "f1": 0.7654,
-    "roc_auc": 0.9725,
+    "accuracy": 0.8279,
+    "precision": 0.8007,
+    "recall": 0.9549,
+    "f1": 0.871,
+    "roc_auc": 0.9363,
     "confusion_matrix": [
       [
-        270,
-        7
+        99,
+        58
       ],
       [
-        12,
-        31
+        11,
+        233
       ]
     ]
   },
   "xgb_metrics": {
     "model": "XGBoost",
-    "accuracy": 0.9469,
-    "precision": 0.8095,
-    "recall": 0.7907,
-    "f1": 0.8,
-    "roc_auc": 0.9793,
+    "accuracy": 0.8479,
+    "precision": 0.8401,
+    "recall": 0.9262,
+    "f1": 0.8811,
+    "roc_auc": 0.9454,
     "confusion_matrix": [
       [
-        269,
-        8
+        114,
+        43
       ],
       [
-        9,
-        34
+        18,
+        226
       ]
     ]
   },
@@ -59,11 +83,90 @@
     "rainfall_last_72h",
     "forecast_rainfall_24h",
     "max_hourly_rainfall",
-    "slope",
-    "elevation",
-    "distance_to_river",
-    "road_density",
+    "soil_moisture",
+    "humidity",
+    "temperature_c",
+    "wind_speed",
     "historical_incident_count",
     "active_verified_reports"
-  ]
+  ],
+  "feature_baseline": {
+    "rainfall_last_3h": {
+      "mean": 3.1582,
+      "std": 5.0344,
+      "p10": 0.2,
+      "p50": 1.45,
+      "p90": 8.063
+    },
+    "rainfall_last_24h": {
+      "mean": 17.3796,
+      "std": 21.8749,
+      "p10": 2.418,
+      "p50": 8.875,
+      "p90": 46.165
+    },
+    "rainfall_last_72h": {
+      "mean": 42.6259,
+      "std": 48.3995,
+      "p10": 7.997,
+      "p50": 22.075,
+      "p90": 113.208
+    },
+    "forecast_rainfall_24h": {
+      "mean": 19.559,
+      "std": 22.8281,
+      "p10": 3.46,
+      "p50": 10.0,
+      "p90": 50.183
+    },
+    "max_hourly_rainfall": {
+      "mean": 9.0194,
+      "std": 5.0508,
+      "p10": 2.647,
+      "p50": 8.76,
+      "p90": 14.736
+    },
+    "soil_moisture": {
+      "mean": 0.2564,
+      "std": 0.1344,
+      "p10": 0.128,
+      "p50": 0.2088,
+      "p90": 0.4835
+    },
+    "humidity": {
+      "mean": 65.3904,
+      "std": 14.2478,
+      "p10": 50.5,
+      "p50": 60.8,
+      "p90": 87.4
+    },
+    "temperature_c": {
+      "mean": 22.2605,
+      "std": 3.5659,
+      "p10": 17.6,
+      "p50": 22.4,
+      "p90": 26.7
+    },
+    "wind_speed": {
+      "mean": 10.0199,
+      "std": 2.88,
+      "p10": 7.29,
+      "p50": 9.1,
+      "p90": 14.1
+    },
+    "historical_incident_count": {
+      "mean": 2.4456,
+      "std": 1.534,
+      "p10": 1.0,
+      "p50": 2.0,
+      "p90": 4.0
+    },
+    "active_verified_reports": {
+      "mean": 0.4081,
+      "std": 0.6277,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 1.0
+    }
+  }
 }

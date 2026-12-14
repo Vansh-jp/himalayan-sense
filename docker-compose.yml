@@ -25,9 +25,6 @@ services:
       dockerfile: Dockerfile
     container_name: himalayasense_backend
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     ports:
       - "8000:8000"
     environment:
@@ -36,8 +33,50 @@ services:
       - OPEN_METEO_BASE_URL=https://api.open-meteo.com/v1
       - UPLOAD_DIR=./uploads
       - FRONTEND_URL=http://localhost:5173
+      - CELERY_ENABLED=true
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
     volumes:
       - ./backend/uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    container_name: himalayasense_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: himalayasense_celery_worker
+    restart: unless-stopped
+    command: celery -A app.workers.celery_app.celery_app worker --loglevel=info
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql+psycopg://postgres:postgrespassword@db:5432/himalayasense
+      - JWT_SECRET=dev_jwt_secret_key_himalayasense_uttarakhand_secure_2026
+      - OPEN_METEO_BASE_URL=https://api.open-meteo.com/v1
+      - CELERY_ENABLED=true
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
 
 volumes:
   postgres_data:

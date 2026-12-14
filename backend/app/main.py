@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.v1.api import api_router
 from app.core.config import settings
 from app.core.database import Base, engine
+from app.services.ws_manager import ws_manager
 from app.workers.scheduler import shutdown_scheduler, start_scheduler
 
 logging.basicConfig(
@@ -18,7 +19,9 @@ logger = logging.getLogger("himalayasense")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: ensure tables, upload dir, and start background workers
+    # Startup: ensure tables, upload dir, WS loop, and start background workers
+    import asyncio
+    ws_manager.set_event_loop(asyncio.get_running_loop())
     logger.info("Initializing HimalayaSense Database schemas...")
     Base.metadata.create_all(bind=engine)
 
